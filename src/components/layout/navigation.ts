@@ -5,6 +5,7 @@ import {
   PlusIcon,
   ReportIcon,
   ReviewIcon,
+  SparkIcon,
   WandIcon,
 } from "@/components/ui/icons";
 
@@ -41,6 +42,12 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
         to: ROUTES.wizard,
         icon: WandIcon,
         requiresDraft: true,
+        matchNested: true,
+      },
+      {
+        label: "Component Variants",
+        to: ROUTES.components,
+        icon: SparkIcon,
         matchNested: true,
       },
     ],

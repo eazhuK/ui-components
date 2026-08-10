@@ -6,10 +6,12 @@ import { WizardLayout } from "@/layouts/WizardLayout";
 import Dashboard from "@/pages/Dashboard";
 import NewConfiguration from "@/pages/NewConfiguration";
 import DesignWizardStep from "@/pages/DesignWizardStep";
+import ComponentVariants from "@/pages/ComponentVariants";
 import Review from "@/pages/Review";
 import FinalReport from "@/pages/FinalReport";
 import NotFound from "@/pages/NotFound";
 import { FIRST_STEP_ID } from "@/features/configurator/steps";
+import { FIRST_COMPONENT_ID } from "@/features/variants/componentCatalog";
 
 /**
  * Route tree. `handle.label` feeds the top bar breadcrumb, so route naming
@@ -25,6 +27,21 @@ export const router = createBrowserRouter([
         path: "configurations/new",
         element: <NewConfiguration />,
         handle: { label: "New Configuration" },
+      },
+      {
+        // Variant selection reads the configuration store directly, so it needs
+        // no draft and sits outside the wizard guard.
+        path: "components",
+        handle: { label: "Component Variants" },
+        children: [
+          {
+            index: true,
+            element: (
+              <Navigate to={ROUTES.component(FIRST_COMPONENT_ID)} replace />
+            ),
+          },
+          { path: ":componentId", element: <ComponentVariants /> },
+        ],
       },
       {
         element: <RequireDraft />,

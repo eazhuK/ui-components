@@ -7,6 +7,8 @@ export const ROUTES = {
   newConfiguration: "/configurations/new",
   wizard: "/wizard",
   wizardStep: (stepId: string) => `/wizard/${stepId}`,
+  components: "/components",
+  component: (componentId: string) => `/components/${componentId}`,
   review: "/review",
   report: "/report",
 } as const;
@@ -15,5 +17,6 @@ export type RouteLabel =
   | "Dashboard"
   | "New Configuration"
   | "Design Wizard"
+  | "Component Variants"
   | "Review"
   | "Final Report";
