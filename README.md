@@ -15,7 +15,7 @@ npm run typecheck  # types only
 
 | Path                  | Page              | Notes                                        |
 | --------------------- | ----------------- | -------------------------------------------- |
-| `/`                   | Dashboard         | Draft status, completed configurations       |
+| `/`                   | Dashboard         | Current draft and saved project snapshots    |
 | `/configurations/new` | New Configuration | Project details form, creates the draft      |
 | `/wizard`             | Design Wizard     | Redirects to the first step                  |
 | `/wizard/:stepId`     | Wizard step       | One screen per entry in the step registry    |
@@ -75,6 +75,6 @@ a step is one entry in that array; no route, layout or navigation edits needed.
 - **Design option variants.** Every step renders the three neutral presets from
   `placeholderOptions.ts`. Replace that module with per-step catalogues; selection
   state, summary and completion logic already work against option ids.
-- **Persistence.** `ConfiguratorContext` holds a single draft plus completed
-  configurations in memory. A refresh clears them. Swapping the reducer for
-  `localStorage` or an API touches one file.
+- **Cross-session persistence.** Users can save, reopen and delete complete
+  project snapshots during the current browser session. A refresh clears them
+  by design; there is no `localStorage`, database or backend.

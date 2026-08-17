@@ -7,10 +7,9 @@ import { ConfiguratorProvider } from "@/features/configurator/ConfiguratorContex
  * App composition root: global state providers wrap the router so every route
  * reads from the same configuration store.
  *
- * `ConfigProvider` holds the design preference configuration itself — client,
- * components, variants, comments, progress — and persists it to localStorage.
- * `ConfiguratorProvider` is the earlier draft/completed shell the current pages
- * still render from; its screens move over to `useConfig` as each one is built.
+ * `ConfigProvider` holds the active design preferences. `ConfiguratorProvider`
+ * keeps project metadata and explicit saved snapshots in React memory for the
+ * lifetime of the browser tab.
  */
 export default function App() {
   return (

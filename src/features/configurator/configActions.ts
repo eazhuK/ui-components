@@ -1,6 +1,7 @@
 import type { StepId } from "@/features/configurator/steps";
 import type {
   ClientInfo,
+  ConfigState,
   GlobalPreferences,
   GlobalSettingGroup,
   VariantChoice,
@@ -53,4 +54,5 @@ export type ConfigAction =
   | ({ type: "SET_GLOBAL_SETTING" } & GlobalSettingUpdate)
   | { type: "NEXT_STEP" }
   | { type: "PREVIOUS_STEP" }
+  | { type: "LOAD_CONFIG"; config: ConfigState }
   | { type: "RESET_CONFIG" };

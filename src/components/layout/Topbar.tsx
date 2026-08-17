@@ -1,8 +1,9 @@
 import { Link, useMatches } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { Badge } from "@/components/ui/Badge";
-import { buttonClasses } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { MenuIcon, PlusIcon } from "@/components/ui/icons";
+import { useConfig } from "@/features/configurator/ConfigContext";
 import { useConfigurator } from "@/features/configurator/ConfiguratorContext";
 
 interface RouteHandle {
@@ -16,7 +17,9 @@ interface TopbarProps {
 
 export function Topbar({ onOpenNav, onToggleDesktopNav }: TopbarProps) {
   const matches = useMatches();
-  const { draft, completedStepCount, totalStepCount } = useConfigurator();
+  const { config } = useConfig();
+  const { draft, completedStepCount, totalStepCount, saveDraft } =
+    useConfigurator();
 
   // Breadcrumb trail comes from `handle.label` on each matched route.
   const trail = matches
@@ -71,11 +74,21 @@ export function Topbar({ onOpenNav, onToggleDesktopNav }: TopbarProps) {
       </nav>
 
       {draft ? (
-        <Badge tone={draft.status === "completed" ? "success" : "brand"}>
-          {draft.status === "completed"
-            ? "Completed"
-            : `Draft · ${completedStepCount}/${totalStepCount}`}
-        </Badge>
+        <>
+          <Badge tone={draft.status === "completed" ? "success" : "brand"}>
+            {draft.status === "completed"
+              ? "Completed"
+              : `Draft · ${completedStepCount}/${totalStepCount}`}
+          </Badge>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="hidden sm:inline-flex"
+            onClick={() => saveDraft(config)}
+          >
+            Save
+          </Button>
+        </>
       ) : null}
 
       <Link

@@ -1,4 +1,5 @@
 import type { StepId } from "@/features/configurator/steps";
+import type { ConfigState } from "@/features/configurator/configTypes";
 
 export type ProjectType =
   | "web-app"
@@ -44,6 +45,8 @@ export interface Configuration {
   status: ConfigurationStatus;
   createdAt: string;
   updatedAt: string;
+  /** Full design-preference snapshot captured when the project is saved. */
+  config: ConfigState;
 }
 
 export const EMPTY_META: ConfigurationMeta = {

@@ -5,7 +5,9 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { useConfig } from "@/features/configurator/ConfigContext";
 import { useConfigurator } from "@/features/configurator/ConfiguratorContext";
+import { createInitialConfigState } from "@/features/configurator/configTypes";
 import { FIRST_STEP_ID } from "@/features/configurator/steps";
 import {
   EMPTY_META,
@@ -21,6 +23,7 @@ const inputClasses =
 export default function NewConfiguration() {
   const navigate = useNavigate();
   const { draft, createDraft } = useConfigurator();
+  const { loadConfig } = useConfig();
 
   const [meta, setMeta] = useState<ConfigurationMeta>(EMPTY_META);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +51,20 @@ export default function NewConfiguration() {
     }
 
     setError(null);
-    createDraft({ ...meta, name: meta.name.trim() });
+
+    const normalizedMeta = { ...meta, name: meta.name.trim() };
+    const initialConfig = createInitialConfigState();
+    const nextConfig = {
+      ...initialConfig,
+      client: {
+        ...initialConfig.client,
+        projectName: normalizedMeta.name,
+        notes: normalizedMeta.description,
+      },
+    };
+
+    loadConfig(nextConfig);
+    createDraft(normalizedMeta, nextConfig);
     navigate(ROUTES.wizardStep(FIRST_STEP_ID));
   }
 

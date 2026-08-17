@@ -55,7 +55,7 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
   {
     title: "Deliverables",
     items: [
-      // Both read the persisted configuration rather than the wizard draft, so
+      // Both read the active configuration rather than the wizard draft, so
       // they stay reachable after a refresh.
       { label: "Review", to: ROUTES.review, icon: ReviewIcon },
       { label: "Final Report", to: ROUTES.report, icon: ReportIcon },

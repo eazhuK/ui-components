@@ -1,24 +1,55 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Badge } from "@/components/ui/Badge";
-import { buttonClasses } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PlusIcon } from "@/components/ui/icons";
+import { useConfig } from "@/features/configurator/ConfigContext";
 import { useConfigurator } from "@/features/configurator/ConfiguratorContext";
 import { FIRST_STEP_ID } from "@/features/configurator/steps";
-import { PROJECT_TYPES } from "@/features/configurator/types";
+import {
+  PROJECT_TYPES,
+  type Configuration,
+} from "@/features/configurator/types";
 import { cn } from "@/lib/cn";
 
-type Tab = "draft" | "completed";
+type Tab = "draft" | "saved";
 
 export default function Dashboard() {
-  const { draft, completed, completedStepCount, totalStepCount } =
-    useConfigurator();
+  const navigate = useNavigate();
+  const { config, loadConfig } = useConfig();
+  const {
+    draft,
+    savedConfigurations,
+    completedStepCount,
+    totalStepCount,
+    saveDraft,
+    loadDraft,
+    deleteSavedConfiguration,
+  } = useConfigurator();
 
   const [activeTab, setActiveTab] = useState<Tab>("draft");
+
+  function handleOpen(configuration: Configuration) {
+    loadConfig(configuration.config);
+    loadDraft(configuration.id);
+    navigate(
+      configuration.status === "completed"
+        ? ROUTES.report
+        : ROUTES.wizardStep(FIRST_STEP_ID),
+    );
+  }
+
+  function handleDelete(configuration: Configuration) {
+    const confirmed = window.confirm(
+      `Delete “${configuration.meta.name || "Untitled configuration"}” from saved projects?`,
+    );
+
+    if (confirmed) deleteSavedConfiguration(configuration.id);
+  }
 
   return (
     <PageContainer width="wide">
@@ -39,7 +70,7 @@ export default function Dashboard() {
 
       {/* ── Stats row ── */}
       <dl className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Completed configurations" value={completed.length} />
+        <Stat label="Saved configurations" value={savedConfigurations.length} />
         <Stat label="Drafts in progress" value={draft ? 1 : 0} />
         <Stat
           label="Preferences captured"
@@ -58,10 +89,10 @@ export default function Dashboard() {
             count={draft ? 1 : 0}
           />
           <TabButton
-            active={activeTab === "completed"}
-            onClick={() => setActiveTab("completed")}
-            label="Completed"
-            count={completed.length}
+            active={activeTab === "saved"}
+            onClick={() => setActiveTab("saved")}
+            label="Saved projects"
+            count={savedConfigurations.length}
           />
         </div>
 
@@ -73,6 +104,10 @@ export default function Dashboard() {
                 draft={draft}
                 completedStepCount={completedStepCount}
                 totalStepCount={totalStepCount}
+                onSave={() => {
+                  saveDraft(config);
+                  setActiveTab("saved");
+                }}
               />
             ) : (
               <NoDraftState />
@@ -80,11 +115,11 @@ export default function Dashboard() {
           </div>
         ) : (
           <div>
-            {completed.length === 0 ? (
-              <CompletedEmptyState />
+            {savedConfigurations.length === 0 ? (
+              <SavedEmptyState />
             ) : (
               <ul className="divide-y divide-slate-100">
-                {completed.map((configuration) => (
+                {savedConfigurations.map((configuration) => (
                   <li
                     key={configuration.id}
                     className="flex items-center justify-between gap-4 px-6 py-4"
@@ -99,7 +134,17 @@ export default function Dashboard() {
                         <p className="truncate text-sm font-semibold text-slate-900">
                           {configuration.meta.name || "Untitled configuration"}
                         </p>
-                        <Badge tone="success">Completed</Badge>
+                        <Badge
+                          tone={
+                            configuration.status === "completed"
+                              ? "success"
+                              : "brand"
+                          }
+                        >
+                          {configuration.status === "completed"
+                            ? "Completed"
+                            : "Draft"}
+                        </Badge>
                       </div>
                       <p className="mt-0.5 text-xs text-slate-500">
                         {PROJECT_TYPES.find(
@@ -115,12 +160,24 @@ export default function Dashboard() {
                       </p>
                     </div>
 
-                    <Link
-                      to={ROUTES.report}
-                      className={buttonClasses("secondary", "sm")}
-                    >
-                      View report
-                    </Link>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => handleOpen(configuration)}
+                      >
+                        {configuration.status === "completed"
+                          ? "View report"
+                          : "Open"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDelete(configuration)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -177,10 +234,12 @@ function DraftRow({
   draft,
   completedStepCount,
   totalStepCount,
+  onSave,
 }: {
   draft: NonNullable<ReturnType<typeof useConfigurator>["draft"]>;
   completedStepCount: number;
   totalStepCount: number;
+  onSave: () => void;
 }) {
   const projectLabel =
     PROJECT_TYPES.find((t) => t.value === draft.meta.projectType)?.label ??
@@ -218,6 +277,9 @@ function DraftRow({
 
       {/* Actions */}
       <div className="flex shrink-0 items-center gap-2">
+        <Button variant="secondary" size="sm" onClick={onSave}>
+          Save
+        </Button>
         <Link to={ROUTES.review} className={buttonClasses("secondary", "sm")}>
           Review
         </Link>
@@ -261,14 +323,14 @@ function NoDraftState() {
   );
 }
 
-function CompletedEmptyState() {
+function SavedEmptyState() {
   return (
     <div className="flex flex-col items-center gap-4 py-14 text-center">
       <ClipboardIllustration />
       <div>
-        <p className="text-sm font-semibold text-slate-800">Nothing completed yet</p>
+        <p className="text-sm font-semibold text-slate-800">Nothing saved yet</p>
         <p className="mt-1 text-sm text-slate-500">
-          Configurations appear here once you generate a final report.
+          Save the current draft to keep a restorable snapshot for this session.
         </p>
       </div>
     </div>

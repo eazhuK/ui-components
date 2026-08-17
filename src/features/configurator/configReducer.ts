@@ -240,6 +240,9 @@ export function configReducer(
     case "PREVIOUS_STEP":
       return goToStepIndex(state, state.progress.currentStepIndex - 1);
 
+    case "LOAD_CONFIG":
+      return action.config;
+
     case "RESET_CONFIG":
       return createInitialConfigState();
 

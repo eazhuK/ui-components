@@ -39,3 +39,4 @@ ui-components-main/
 ## Current Status
 - Project setup completed
 - In-memory wizard workflow and responsive layout implemented
+- Full project snapshots can be saved, reopened and deleted during the session

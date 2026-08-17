@@ -32,7 +32,7 @@ export default function Review() {
   const hasProjectName = config.client.projectName.trim().length > 0;
 
   function handleGenerate() {
-    if (draft) completeDraft();
+    if (draft) completeDraft(config);
 
     navigate(ROUTES.report);
   }

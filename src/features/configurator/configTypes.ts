@@ -3,9 +3,8 @@ import { FIRST_STEP_ID } from "@/features/configurator/steps";
 import { createId } from "@/lib/id";
 
 /**
- * Shape of the persisted configuration. Bump this whenever a field is renamed
- * or retyped: `configStorage` discards any payload that does not match, so a
- * stale localStorage entry can never crash a newer build.
+ * Shape version included in saved snapshots and exported JSON. Bump this when a
+ * field is renamed or retyped so future import/persistence layers can migrate it.
  */
 export const CONFIG_VERSION = 1;
 

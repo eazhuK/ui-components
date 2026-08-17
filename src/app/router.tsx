@@ -63,9 +63,7 @@ export const router = createBrowserRouter([
         ],
       },
       {
-        // Review and the report read the configuration store, which is restored
-        // from localStorage on load — so they stand on their own, with no wizard
-        // draft required.
+        // Review and the report read the active in-memory configuration directly.
         path: "review",
         element: <Review />,
         handle: { label: "Review" },

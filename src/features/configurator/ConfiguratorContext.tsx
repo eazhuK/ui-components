@@ -6,8 +6,8 @@ import {
   useReducer,
   type ReactNode,
 } from "react";
-import { createId } from "@/lib/id";
 import { STEP_IDS, type StepId } from "@/features/configurator/steps";
+import type { ConfigState } from "@/features/configurator/configTypes";
 import type {
   Configuration,
   ConfigurationMeta,
@@ -17,20 +17,23 @@ import type {
 interface ConfiguratorState {
   /** The configuration currently being edited, if any. */
   draft: Configuration | null;
-  /** Configurations the user has finished, newest first. */
-  completed: Configuration[];
+  /** Explicitly saved configuration snapshots, newest first. */
+  savedConfigurations: Configuration[];
 }
 
 type Action =
-  | { type: "draft/create"; meta: ConfigurationMeta }
+  | { type: "draft/create"; meta: ConfigurationMeta; config: ConfigState }
   | { type: "draft/updateMeta"; meta: Partial<ConfigurationMeta> }
   | { type: "draft/setSelection"; stepId: StepId; optionId: string }
   | { type: "draft/discard" }
-  | { type: "draft/complete" };
+  | { type: "draft/save"; config: ConfigState }
+  | { type: "draft/complete"; config: ConfigState }
+  | { type: "draft/load"; id: string }
+  | { type: "saved/delete"; id: string };
 
 const initialState: ConfiguratorState = {
   draft: null,
-  completed: [],
+  savedConfigurations: [],
 };
 
 function touch(configuration: Configuration): Configuration {
@@ -45,12 +48,13 @@ function reducer(state: ConfiguratorState, action: Action): ConfiguratorState {
       return {
         ...state,
         draft: {
-          id: createId(),
+          id: action.config.id,
           meta: action.meta,
           selections: {},
           status: "draft",
           createdAt: now,
           updatedAt: now,
+          config: action.config,
         },
       };
     }
@@ -85,19 +89,53 @@ function reducer(state: ConfiguratorState, action: Action): ConfiguratorState {
     case "draft/discard":
       return { ...state, draft: null };
 
-    case "draft/complete": {
+    case "draft/save": {
       if (!state.draft) return state;
 
-      const finished = touch({ ...state.draft, status: "completed" });
+      const saved = touch({ ...state.draft, config: action.config });
 
       return {
-        draft: finished,
-        completed: [
-          finished,
-          ...state.completed.filter((entry) => entry.id !== finished.id),
+        draft: saved,
+        savedConfigurations: [
+          saved,
+          ...state.savedConfigurations.filter((entry) => entry.id !== saved.id),
         ],
       };
     }
+
+    case "draft/complete": {
+      if (!state.draft) return state;
+
+      const finished = touch({
+        ...state.draft,
+        status: "completed",
+        config: action.config,
+      });
+
+      return {
+        draft: finished,
+        savedConfigurations: [
+          finished,
+          ...state.savedConfigurations.filter((entry) => entry.id !== finished.id),
+        ],
+      };
+    }
+
+    case "draft/load": {
+      const saved = state.savedConfigurations.find(
+        (entry) => entry.id === action.id,
+      );
+
+      return saved ? { ...state, draft: saved } : state;
+    }
+
+    case "saved/delete":
+      return {
+        ...state,
+        savedConfigurations: state.savedConfigurations.filter(
+          (entry) => entry.id !== action.id,
+        ),
+      };
 
     default:
       return state;
@@ -105,11 +143,14 @@ function reducer(state: ConfiguratorState, action: Action): ConfiguratorState {
 }
 
 interface ConfiguratorContextValue extends ConfiguratorState {
-  createDraft: (meta: ConfigurationMeta) => void;
+  createDraft: (meta: ConfigurationMeta, config: ConfigState) => void;
   updateMeta: (meta: Partial<ConfigurationMeta>) => void;
   setSelection: (stepId: StepId, optionId: string) => void;
   discardDraft: () => void;
-  completeDraft: () => void;
+  saveDraft: (config: ConfigState) => void;
+  completeDraft: (config: ConfigState) => void;
+  loadDraft: (id: string) => void;
+  deleteSavedConfiguration: (id: string) => void;
   /** Steps that still have no selection, in wizard order. */
   missingStepIds: StepId[];
   completedStepCount: number;
@@ -123,7 +164,8 @@ export function ConfiguratorProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
   const createDraft = useCallback(
-    (meta: ConfigurationMeta) => dispatch({ type: "draft/create", meta }),
+    (meta: ConfigurationMeta, config: ConfigState) =>
+      dispatch({ type: "draft/create", meta, config }),
     [],
   );
 
@@ -141,8 +183,23 @@ export function ConfiguratorProvider({ children }: { children: ReactNode }) {
 
   const discardDraft = useCallback(() => dispatch({ type: "draft/discard" }), []);
 
+  const saveDraft = useCallback(
+    (config: ConfigState) => dispatch({ type: "draft/save", config }),
+    [],
+  );
+
   const completeDraft = useCallback(
-    () => dispatch({ type: "draft/complete" }),
+    (config: ConfigState) => dispatch({ type: "draft/complete", config }),
+    [],
+  );
+
+  const loadDraft = useCallback(
+    (id: string) => dispatch({ type: "draft/load", id }),
+    [],
+  );
+
+  const deleteSavedConfiguration = useCallback(
+    (id: string) => dispatch({ type: "saved/delete", id }),
     [],
   );
 
@@ -156,7 +213,10 @@ export function ConfiguratorProvider({ children }: { children: ReactNode }) {
       updateMeta,
       setSelection,
       discardDraft,
+      saveDraft,
       completeDraft,
+      loadDraft,
+      deleteSavedConfiguration,
       missingStepIds,
       completedStepCount: STEP_IDS.length - missingStepIds.length,
       totalStepCount: STEP_IDS.length,
@@ -168,7 +228,10 @@ export function ConfiguratorProvider({ children }: { children: ReactNode }) {
     updateMeta,
     setSelection,
     discardDraft,
+    saveDraft,
     completeDraft,
+    loadDraft,
+    deleteSavedConfiguration,
   ]);
 
   return (

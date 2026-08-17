@@ -2,10 +2,8 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useReducer,
-  useState,
   type ReactNode,
 } from "react";
 import {
@@ -18,10 +16,6 @@ import {
 import type { GlobalSettingUpdate } from "@/features/configurator/configActions";
 import { configReducer } from "@/features/configurator/configReducer";
 import {
-  loadConfigState,
-  saveConfigState,
-} from "@/features/configurator/configStorage";
-import {
   createComponentSelection,
   createInitialConfigState,
   type ClientInfo,
@@ -32,8 +26,6 @@ import {
 
 interface ConfigContextValue {
   config: ConfigState;
-  /** True when this session restored a saved configuration instead of starting fresh. */
-  isRestored: boolean;
 
   setClient: (client: Partial<ClientInfo>) => void;
   selectComponent: (componentId: string) => void;
@@ -55,6 +47,8 @@ interface ConfigContextValue {
   setGlobalSetting: (update: GlobalSettingUpdate) => void;
   nextStep: () => void;
   previousStep: () => void;
+  /** Replaces the active configuration with an in-memory saved snapshot. */
+  loadConfig: (config: ConfigState) => void;
   resetConfig: () => void;
 
   /** Always returns a selection, blank if the component has not been answered. */
@@ -80,23 +74,15 @@ const ConfigContext = createContext<ConfigContextValue | null>(null);
  * are in scope, the global design preferences, per-component variant choices,
  * comments and wizard progress.
  *
- * The state is restored from localStorage during the very first render — before
- * children mount — so a refresh never flashes an empty wizard, and it is written
- * back on every change.
+ * State lives only in React memory. Saved project snapshots are managed by
+ * `ConfiguratorProvider`; refreshing the browser intentionally starts clean.
  */
 export function ConfigProvider({ children }: { children: ReactNode }) {
-  // Read storage exactly once, and keep the answer so `isRestored` stays stable.
-  const [restored] = useState(loadConfigState);
-
   const [config, dispatch] = useReducer(
     configReducer,
-    restored,
-    (stored) => stored ?? createInitialConfigState(),
+    undefined,
+    createInitialConfigState,
   );
-
-  useEffect(() => {
-    saveConfigState(config);
-  }, [config]);
 
   const setClient = useCallback(
     (client: Partial<ClientInfo>) => dispatch({ type: "SET_CLIENT", client }),
@@ -157,6 +143,12 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const loadConfig = useCallback(
+    (nextConfig: ConfigState) =>
+      dispatch({ type: "LOAD_CONFIG", config: nextConfig }),
+    [],
+  );
+
   const resetConfig = useCallback(() => dispatch({ type: "RESET_CONFIG" }), []);
 
   const value = useMemo<ConfigContextValue>(() => {
@@ -173,7 +165,6 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
 
     return {
       config,
-      isRestored: restored !== null,
 
       setClient,
       selectComponent,
@@ -186,6 +177,7 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
       setGlobalSetting,
       nextStep,
       previousStep,
+      loadConfig,
       resetConfig,
 
       getComponentSelection,
@@ -206,7 +198,6 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
     };
   }, [
     config,
-    restored,
     setClient,
     selectComponent,
     deselectComponent,
@@ -218,6 +209,7 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
     setGlobalSetting,
     nextStep,
     previousStep,
+    loadConfig,
     resetConfig,
   ]);
 
