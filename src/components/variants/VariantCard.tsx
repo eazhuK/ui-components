@@ -72,8 +72,8 @@ export function VariantCard({
         compact ? "min-h-12 p-1" : "min-h-16 p-2"
       )}>
         <div 
-          className={cn("w-full transform-gpu origin-top", compact ? "scale-[0.7]" : "scale-[0.85]")}
-          style={compact ? { marginBottom: '-30%' } : { marginBottom: '-15%' }}
+          className="w-full transform-gpu origin-top flex justify-center"
+          style={{ zoom: compact ? 0.7 : 0.85 }}
         >
           {variant.preview}
         </div>
