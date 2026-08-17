@@ -338,9 +338,7 @@ export const COLOR_PALETTES: ColorPalette[] = [
   },
 ];
 
-/** The palette the live preview falls back to before anything is chosen. */
-export const DEFAULT_PALETTE_ID = COLOR_PALETTES[0].id;
-
+/** First entry doubles as the fallback the live preview shows before a choice. */
 export function getPalette(paletteId: string | null | undefined): ColorPalette {
   return (
     COLOR_PALETTES.find((palette) => palette.id === paletteId) ??

@@ -103,8 +103,40 @@ export function LivePreviewPanel({ className }: { className?: string }) {
             </div>
           </div>
         </div>
+
+        <RoleLegend tokens={tokens} className="mt-4" />
       </div>
     </section>
+  );
+}
+
+/** What each role in the active palette is doing in the mock above. */
+function RoleLegend({
+  tokens,
+  className,
+}: {
+  tokens: PaletteTokens;
+  className?: string;
+}) {
+  return (
+    <dl className={cn("grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4", className)}>
+      {COLOR_ROLE_IDS.map((role) => (
+        <div key={role} className="flex gap-2">
+          <span
+            className="mt-0.5 size-3 shrink-0 rounded-full ring-1 ring-black/5"
+            style={{ backgroundColor: tokens.roles[role].base }}
+          />
+          <div className="min-w-0">
+            <dt className="text-xs font-medium text-slate-700">
+              {COLOR_ROLE_LABELS[role]}
+            </dt>
+            <dd className="text-[11px] leading-snug text-slate-500">
+              {COLOR_ROLE_USAGE[role]}
+            </dd>
+          </div>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -137,7 +169,7 @@ function TopBar({ tokens, pairing }: PreviewProps) {
         <span
           style={{
             ...typeStyleFor(pairing, "small", PREVIEW_SCALE),
-            color: roles.neutral.base,
+            color: surface.muted,
           }}
         >
           Search accounts
@@ -185,7 +217,7 @@ function SideNav({ tokens, pairing }: PreviewProps) {
             style={{
               ...typeStyleFor(pairing, "small", PREVIEW_SCALE),
               backgroundColor: isActive ? roles.primary.soft : "transparent",
-              color: isActive ? roles.primary.onSoft : roles.neutral.base,
+              color: isActive ? roles.primary.onSoft : surface.muted,
               fontWeight: isActive ? 600 : undefined,
             }}
           >
@@ -214,7 +246,7 @@ function PageHeading({ tokens, pairing }: PreviewProps) {
         <p
           style={{
             ...typeStyleFor(pairing, "label", PREVIEW_SCALE),
-            color: roles.neutral.base,
+            color: surface.muted,
           }}
         >
           Q3 · Europe
@@ -282,7 +314,7 @@ function StatRow({ tokens, pairing }: PreviewProps) {
           <p
             style={{
               ...typeStyleFor(pairing, "label", PREVIEW_SCALE),
-              color: roles.neutral.base,
+              color: surface.muted,
             }}
           >
             {tile.label}
@@ -333,7 +365,7 @@ function ChartCard({ tokens, pairing }: PreviewProps) {
         <span
           style={{
             ...typeStyleFor(pairing, "small", PREVIEW_SCALE),
-            color: roles.neutral.base,
+            color: surface.muted,
           }}
         >
           Last 8 weeks
@@ -359,7 +391,7 @@ function ChartCard({ tokens, pairing }: PreviewProps) {
         className="mt-2"
         style={{
           ...typeStyleFor(pairing, "small", PREVIEW_SCALE),
-          color: roles.neutral.base,
+          color: surface.muted,
         }}
       >
         Peak week highlighted in the accent color.
@@ -449,7 +481,7 @@ function AccountsCard({ tokens, pairing }: PreviewProps) {
             key={column}
             style={{
               ...typeStyleFor(pairing, "label", PREVIEW_SCALE),
-              color: roles.neutral.base,
+              color: surface.muted,
             }}
           >
             {column}

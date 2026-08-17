@@ -60,17 +60,20 @@ export const router = createBrowserRouter([
               { path: ":stepId", element: <DesignWizardStep /> },
             ],
           },
-          {
-            path: "review",
-            element: <Review />,
-            handle: { label: "Review" },
-          },
-          {
-            path: "report",
-            element: <FinalReport />,
-            handle: { label: "Final Report" },
-          },
         ],
+      },
+      {
+        // Review and the report read the configuration store, which is restored
+        // from localStorage on load — so they stand on their own, with no wizard
+        // draft required.
+        path: "review",
+        element: <Review />,
+        handle: { label: "Review" },
+      },
+      {
+        path: "report",
+        element: <FinalReport />,
+        handle: { label: "Final Report" },
       },
       { path: "*", element: <NotFound />, handle: { label: "Not found" } },
     ],

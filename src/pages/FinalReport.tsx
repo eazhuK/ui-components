@@ -1,131 +1,117 @@
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { PageContainer } from "@/components/layout/PageContainer";
+import { ReportDocument } from "@/components/report/ReportDocument";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Card, CardHeader } from "@/components/ui/Card";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { useConfig } from "@/features/configurator/ConfigContext";
 import { useConfigurator } from "@/features/configurator/ConfiguratorContext";
-import { getOptionLabel } from "@/features/configurator/placeholderOptions";
-import { getGroupedSteps } from "@/features/configurator/steps";
-import { PROJECT_TYPES } from "@/features/configurator/types";
+import {
+  buildConfigurationExport,
+  downloadJson,
+  exportFileName,
+} from "@/features/report/configurationExport";
+import { buildReportSpec } from "@/features/report/reportSpec";
+import { useReviewSummary } from "@/features/review/useReviewSummary";
 
+/**
+ * The deliverable: a printable Client UI Design Specification, plus the three
+ * things anyone does with one — print it, export the configuration behind it, or
+ * start over.
+ *
+ * The document itself is assembled by `buildReportSpec`; this page only owns the
+ * actions and the on-screen framing that the print stylesheet strips away.
+ */
 export default function FinalReport() {
   const navigate = useNavigate();
-  const { draft, discardDraft, isDraftComplete } = useConfigurator();
-  const groups = getGroupedSteps();
+  const { config, resetConfig } = useConfig();
+  // The legacy draft still drives the dashboard and the sidebar, so starting
+  // over has to clear it too or the two stores disagree about what is in flight.
+  const { discardDraft } = useConfigurator();
+  const summary = useReviewSummary();
 
-  if (!draft) return null;
+  // Stamped once per visit: a report reprinted twice in a session is the same
+  // document, and a re-render must never change its date.
+  const [generatedAt] = useState(() => new Date());
+
+  const spec = useMemo(
+    () => buildReportSpec(config, summary, generatedAt),
+    [config, summary, generatedAt],
+  );
+
+  function handlePrint() {
+    window.print();
+  }
 
   function handleExport() {
-    if (!draft) return;
-
-    const blob = new Blob([JSON.stringify(draft, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = `${draft.meta.name || "configuration"}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadJson(
+      exportFileName(spec),
+      buildConfigurationExport(config, summary, spec),
+    );
   }
 
   function handleStartNew() {
+    const isConfirmed = window.confirm(
+      "Start a new configuration? The current selections, comments and client details will be cleared. Export the configuration JSON first if you want to keep them.",
+    );
+
+    if (!isConfirmed) return;
+
+    resetConfig();
     discardDraft();
     navigate(ROUTES.newConfiguration);
   }
 
   return (
-    <PageContainer>
-      <PageHeader
-        eyebrow="Deliverables"
-        title="Final report"
-        description="A snapshot of the captured design preferences for this project."
-        actions={
-          <>
-            <Button variant="secondary" onClick={handleExport}>
-              Export JSON
-            </Button>
-            <Button onClick={handleStartNew}>Start new</Button>
-          </>
-        }
-      />
-
-      <Card>
-        <CardHeader
-          title={draft.meta.name || "Untitled configuration"}
-          description={draft.meta.description || "No description provided."}
-          action={
-            <Badge tone={isDraftComplete ? "success" : "warning"}>
-              {isDraftComplete ? "Complete" : "Incomplete"}
-            </Badge>
+    <PageContainer
+      width="wide"
+      className="print:max-w-none print:space-y-0 print:p-0"
+    >
+      <div className="print:hidden">
+        <PageHeader
+          eyebrow="Deliverables"
+          title="Final report"
+          description="The client-facing specification. Print it as an A4 document, or export the configuration behind it."
+          actions={
+            <>
+              <Button variant="secondary" onClick={handleStartNew}>
+                Start new configuration
+              </Button>
+              <Button variant="secondary" onClick={handleExport}>
+                Export configuration JSON
+              </Button>
+              <Button onClick={handlePrint}>Print report</Button>
+            </>
           }
         />
-        <dl className="mt-4 grid gap-4 sm:grid-cols-3">
-          <div>
-            <dt className="text-xs font-medium text-slate-500">Project type</dt>
-            <dd className="mt-0.5 text-sm text-slate-900">
-              {PROJECT_TYPES.find((type) => type.value === draft.meta.projectType)
-                ?.label ?? draft.meta.projectType}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-slate-500">Platforms</dt>
-            <dd className="mt-1 flex flex-wrap gap-1">
-              {draft.meta.platforms.map((platform) => (
-                <Badge key={platform}>{platform}</Badge>
-              ))}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-slate-500">Generated</dt>
-            <dd className="mt-0.5 text-sm text-slate-900">
-              {new Date(draft.updatedAt).toLocaleString()}
-            </dd>
-          </div>
-        </dl>
-      </Card>
 
-      {groups.map((group) => (
-        <Card key={group.group} padded={false}>
-          <CardHeader title={group.group} className="p-5" />
-          <dl className="divide-line border-line divide-y border-t">
-            {group.steps.map((step) => (
-              <div
-                key={step.id}
-                className="flex items-baseline justify-between gap-4 px-5 py-4"
-              >
-                <dt className="min-w-0">
-                  <span className="text-sm font-medium text-slate-900">
-                    {step.title}
-                  </span>
-                  <span className="mt-0.5 block text-xs text-slate-500">
-                    {step.description}
-                  </span>
-                </dt>
-                <dd className="shrink-0 text-sm font-medium text-slate-900">
-                  {getOptionLabel(draft.selections[step.id]) ?? (
-                    <span className="text-slate-300">Not set</span>
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Card>
-      ))}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Badge tone={summary.isComplete ? "success" : "warning"}>
+            {summary.completionPercent}% configured
+          </Badge>
+          {summary.outstandingRequired.length > 0 ? (
+            <span className="text-sm text-amber-700">
+              {summary.outstandingRequired.length} required component
+              {summary.outstandingRequired.length === 1 ? "" : "s"} undecided —
+              the report will say so in print.
+            </span>
+          ) : (
+            <span className="text-sm text-slate-500">
+              Every required component is decided.
+            </span>
+          )}
+          <Link
+            to={ROUTES.review}
+            className={buttonClasses("ghost", "sm", "ml-auto")}
+          >
+            Back to review
+          </Link>
+        </div>
+      </div>
 
-      <p className="text-sm text-slate-500">
-        Need a change?{" "}
-        <Link
-          to={ROUTES.review}
-          className="text-brand-600 hover:text-brand-700 font-medium"
-        >
-          Go back to review
-        </Link>
-        .
-      </p>
+      <ReportDocument spec={spec} />
     </PageContainer>
   );
 }

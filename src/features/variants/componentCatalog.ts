@@ -1,14 +1,18 @@
-import { DUMMY_COMPONENT_CONFIGS } from "@/features/variants/dummyVariants";
+import { DATA_DISPLAY_CONFIGS } from "@/features/variants/dataDisplayVariants";
+import { FEEDBACK_CONFIGS } from "@/features/variants/feedbackVariants";
+import { FORM_CONTROL_CONFIGS } from "@/features/variants/formControlVariants";
 import {
   COLOR_PALETTE_CONFIG,
   TYPOGRAPHY_CONFIG,
 } from "@/features/variants/foundationVariants";
+import { NAVIGATION_CONFIGS } from "@/features/variants/navigationVariants";
 import type { ComponentVariantConfig } from "@/features/variants/variantTypes";
 
 /**
  * The catalogue every selection page is routed from, in navigation order:
  * foundations first, because colour and type decide how every component below
- * them reads, then the component-level sets.
+ * them reads, then the form controls, then the navigation set, then the data
+ * display set, then the feedback and overlay set.
  *
  * This is the only registry the router and the page know about. Adding a
  * section means adding its config here.
@@ -16,7 +20,10 @@ import type { ComponentVariantConfig } from "@/features/variants/variantTypes";
 export const COMPONENT_CONFIGS: ComponentVariantConfig[] = [
   COLOR_PALETTE_CONFIG,
   TYPOGRAPHY_CONFIG,
-  ...DUMMY_COMPONENT_CONFIGS,
+  ...FORM_CONTROL_CONFIGS,
+  ...NAVIGATION_CONFIGS,
+  ...DATA_DISPLAY_CONFIGS,
+  ...FEEDBACK_CONFIGS,
 ];
 
 export const FIRST_COMPONENT_ID = COMPONENT_CONFIGS[0].id;

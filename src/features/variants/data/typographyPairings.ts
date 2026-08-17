@@ -288,10 +288,10 @@ export const TYPOGRAPHY_PAIRINGS: TypographyPairing[] = [
   },
 ];
 
-/** The pairing the live preview falls back to before anything is chosen. */
-export const DEFAULT_PAIRING_ID = TYPOGRAPHY_PAIRINGS[0].id;
-
-export function getPairing(pairingId: string | null | undefined): TypographyPairing {
+/** First entry doubles as the fallback the live preview shows before a choice. */
+export function getPairing(
+  pairingId: string | null | undefined,
+): TypographyPairing {
   return (
     TYPOGRAPHY_PAIRINGS.find((pairing) => pairing.id === pairingId) ??
     TYPOGRAPHY_PAIRINGS[0]

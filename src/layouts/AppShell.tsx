@@ -22,9 +22,15 @@ export function AppShell() {
   // Close the mobile drawer whenever navigation happens.
   useEffect(() => setNavOpen(false), [pathname]);
 
+  // `app-shell` / `app-shell-scroll` below are the two hooks the print
+  // stylesheet needs to unwind this fixed-height, single-scroll-container layout
+  // into one flowing document.
   return (
-    <div className="bg-canvas flex h-dvh overflow-hidden">
-      <Sidebar collapsed={isCompactNav} className="hidden lg:flex" />
+    <div className="bg-canvas app-shell flex h-dvh overflow-hidden">
+      <Sidebar
+        collapsed={isCompactNav}
+        className="hidden lg:flex print:hidden"
+      />
 
       {isNavOpen ? (
         <div className="fixed inset-0 z-40 lg:hidden">
@@ -43,7 +49,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onOpenNav={() => setNavOpen(true)} />
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="app-shell-scroll flex-1 overflow-y-auto">
           <Outlet />
         </div>
       </div>

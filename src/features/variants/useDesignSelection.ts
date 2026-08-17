@@ -31,8 +31,11 @@ export interface DesignSelection {
  * Preferred wins; otherwise the first variant marked acceptable stands in, so
  * marking a palette acceptable previews it immediately instead of waiting for
  * the user to also promote it.
+ *
+ * Exported because the printable report has to name exactly the palette and
+ * pairing the previews have been showing — one rule, not two.
  */
-function chosenVariantId(selection: ComponentSelection): string | null {
+export function chosenVariantId(selection: ComponentSelection): string | null {
   return selection.preferredVariant ?? selection.selectedVariants[0] ?? null;
 }
 
