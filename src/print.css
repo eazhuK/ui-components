@@ -1,0 +1,86 @@
+/*
+ * Print rules for the Client UI Design Specification.
+ *
+ * Kept out of `index.css` because none of this describes the app's screen
+ * design: it exists so one route — the final report — leaves the browser as a
+ * clean A4 document. Everything here is scoped to `@media print` apart from the
+ * on-screen page width, which is what makes the review-on-screen match the
+ * printed output.
+ */
+
+@page {
+  size: A4 portrait;
+  margin: 16mm 15mm;
+}
+
+/* The document is one A4 text column on screen too, so nothing reflows on print. */
+.report-document {
+  max-width: 190mm;
+}
+
+@media print {
+  /* The app shell is a fixed-height flex layout with its own scroll container;
+     printing needs the page to be a single flowing document instead. */
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body {
+    /* 10.5pt keeps the spec tables inside the A4 measure without hyphenation. */
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+
+  .app-shell,
+  .app-shell-scroll {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .report-document {
+    max-width: none;
+  }
+
+  /* Swatches, tints and sample shapes are the point of the document — never let
+     the browser drop their backgrounds to save ink. */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Keep a section whole when it fits on the remaining page, and never orphan a
+     heading or split a table row. */
+  .report-section {
+    break-inside: avoid;
+  }
+
+  .report-row,
+  tr {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  .report-page-break {
+    break-before: page;
+  }
+
+  /* Links carry no meaning on paper. */
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+}
